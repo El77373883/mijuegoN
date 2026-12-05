@@ -3,12 +3,14 @@ options:
   bundleIdPrefix: com.neonrunner
   deploymentTarget:
     iOS: "14.0"
+  createIntermediateGroups: true
+
 targets:
   NeonRunner:
     type: application
     platform: iOS
     sources:
-      - Sources
+      - path: Sources
     info:
       path: Config/Info.plist
       properties:
@@ -16,6 +18,7 @@ targets:
         UILaunchScreen: {}
         UIRequiresFullScreen: true
         UIStatusBarHidden: true
+        UIViewControllerBasedStatusBarAppearance: false
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         UISupportedInterfaceOrientations~ipad:
