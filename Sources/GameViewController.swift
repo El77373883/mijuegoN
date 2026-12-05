@@ -229,7 +229,7 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
         scnView.delegate = self
         scnView.isPlaying = true
         scnView.rendersContinuously = true
-        scnView.preferredFramesPerSecond = 120 // Aprovechando el 16 Pro
+        scnView.preferredFramesPerSecond = 120 
         scnView.antialiasingMode = .multisampling4X
         scnView.backgroundColor = .black
         view.addSubview(scnView)
@@ -251,7 +251,7 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
         cam.zFar = 300
         cam.fieldOfView = 60
         cam.wantsHDR = true
-        cam.bloomIntensity = 0.5 // Inicial bajo
+        cam.bloomIntensity = 0.5 
         cam.bloomThreshold = 0.9
         cam.vignettingIntensity = 0.8
         cam.vignettingPower = 1.5
@@ -259,7 +259,7 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
         cam.contrast = 0.2
         cam.wantsExposureAdaptation = true
         cameraNode.camera = cam
-        cameraNode.eulerAngles.x = -0.1 // Tilt lobby
+        cameraNode.eulerAngles.x = -0.1 
         cameraRig.position = menuCameraPos
         cameraRig.addChildNode(cameraNode)
         scene.rootNode.addChildNode(cameraRig)
@@ -278,7 +278,7 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
         sl.color = UIColor(red: 0.4, green: 0.5, blue: 1.0, alpha: 1)
         sl.intensity = 1200
         sl.castsShadow = true
-        sl.shadowMode = .forward // Deferred a veces falla en simulador
+        sl.shadowMode = .forward 
         sl.shadowColor = UIColor(white: 0, alpha: 0.8)
         sl.shadowRadius = 5
         sl.shadowSampleCount = 16
@@ -288,7 +288,7 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
         sun.eulerAngles = SCNVector3(-Float.pi / 2.5, Float.pi / 4, 0)
         scene.rootNode.addChildNode(sun)
 
-        // Suelo (Plane normal, cambiaremos material en transición)
+        // Suelo
         let road = SCNPlane(width: 7.2, height: 400)
         let rm = SCNMaterial()
         rm.lightingModel = .physicallyBased
@@ -424,7 +424,7 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
         scoreLabel.layer.shadowOffset = .zero
         scoreLabel.text = "0 m   ◆ 0"
         scoreLabel.translatesAutoresizingMaskIntoConstraints = false
-        scoreLabel.isHidden = true // Oculto en el lobby
+        scoreLabel.isHidden = true
         view.addSubview(scoreLabel)
 
         messageLabel.numberOfLines = 0
@@ -513,7 +513,9 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
         
         let moveCam = SCNAction.move(to: gameCameraPos, duration: 1.5)
         moveCam.timingMode = .easeInEaseOut
-        let tiltCam = SCNAction.rotateTo(x: CGFloat(-0.24), y: 0, z: 0, duration: 1.5)
+        
+        // Corrección de CGFloat para Xcode 26
+        let tiltCam = SCNAction.rotateTo(x: CGFloat(-0.24), y: CGFloat(0), z: CGFloat(0), duration: 1.5)
         tiltCam.timingMode = .easeInEaseOut
         
         cameraRig.runAction(moveCam)
@@ -654,7 +656,7 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
         jumpRequested = false
         player.position = SCNVector3(0, 0.5, 0)
         player.eulerAngles.z = 0
-        player.eulerAngles.y = 0 // Reset rotación lobby
+        player.eulerAngles.y = 0 
         ball.isHidden = false
         ringNode.isHidden = false
         trail.birthRate = 160
@@ -681,7 +683,7 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
         }
         if jumpRequested {
             if onGround {
-                velocityY = 11.5 // Salto mejorado para esquivar
+                velocityY = 11.5 
                 onGround = false
             }
             jumpRequested = false
@@ -696,7 +698,7 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
         player.eulerAngles.z = -dx * 0.12
 
         if !onGround {
-            velocityY -= 28 * dt // Gravedad ajustada
+            velocityY -= 28 * dt 
             player.position.y += velocityY * dt
             if player.position.y <= 0.5 {
                 player.position.y = 0.5
