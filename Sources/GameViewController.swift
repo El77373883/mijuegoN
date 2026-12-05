@@ -648,4 +648,198 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
         coinCount = 0
         speed = 14
         lane = 0
-        velocityY
+        velocityY = 0
+        onGround = true
+        pendingMove = 0
+        jumpRequested = false
+        player.position = SCNVector3(0, 0.5, 0)
+        player.eulerAngles.z = 0
+        player.eulerAngles.y = 0 // Reset rotación lobby
+        ball.isHidden = false
+        ringNode.isHidden = false
+        trail.birthRate = 160
+        distSinceSpawn = 0
+        nextGap = 20
+        shownScore = -1
+        alive = true
+        currentState = .playing
+        
+        cameraNode.removeAllActions()
+        cameraNode.eulerAngles = SCNVector3(-0.24, 0, 0)
+        cameraRig.position = gameCameraPos
+        
+        DispatchQueue.main.async { 
+            self.messageLabel.isHidden = true
+            self.scoreLabel.isHidden = false
+        }
+    }
+
+    private func updateGame(_ dt: Float) {
+        if pendingMove != 0 {
+            lane = max(-1, min(1, lane + pendingMove))
+            pendingMove = 0
+        }
+        if jumpRequested {
+            if onGround {
+                velocityY = 11.5 // Salto mejorado para esquivar
+                onGround = false
+            }
+            jumpRequested = false
+        }
+
+        speed = 14 + min(18, score / 120)
+        score += speed * dt
+
+        let targetX = Float(lane) * laneWidth
+        let dx = targetX - player.position.x
+        player.position.x += dx * min(1, 14 * dt)
+        player.eulerAngles.z = -dx * 0.12
+
+        if !onGround {
+            velocityY -= 28 * dt // Gravedad ajustada
+            player.position.y += velocityY * dt
+            if player.position.y <= 0.5 {
+                player.position.y = 0.5
+                velocityY = 0
+                onGround = true
+            }
+        }
+        ball.eulerAngles.x -= speed * dt * 2
+
+        distSinceSpawn += speed * dt
+        if distSinceSpawn >= nextGap {
+            distSinceSpawn = 0
+            nextGap = Float.random(in: 10...16)
+            spawnPattern()
+        }
+
+        var keepO: [Item] = []
+        for o in obstacles {
+            o.node.position.z += speed * dt
+            let p = o.node.position
+            if abs(p.z) < o.halfD + 0.4
+                && abs(p.x - player.position.x) < o.halfW + 0.38
+                && (player.position.y - 0.5) < o.height {
+                crash()
+                return
+            }
+            if p.z > 8 {
+                o.node.removeFromParentNode()
+            } else {
+                keepO.append(o)
+            }
+        }
+        obstacles = keepO
+
+        var keepC: [Item] = []
+        for c in coins {
+            c.node.position.z += speed * dt
+            let p = c.node.position
+            if abs(p.z) < 0.9 && abs(p.x - player.position.x) < 1.0 && abs(p.y - player.position.y) < 1.2 {
+                coinCount += 1
+                burst(at: p, color: UIColor(red: 1.0, green: 0.85, blue: 0.2, alpha: 1), rate: 600, velocity: 4, life: 0.5)
+                c.node.removeFromParentNode()
+                DispatchQueue.main.async { self.impact.impactOccurred() }
+                continue
+            }
+            if p.z > 8 {
+                c.node.removeFromParentNode()
+                continue
+            }
+            keepC.append(c)
+        }
+        coins = keepC
+
+        let m = Int(score)
+        let c = coinCount
+        if m != shownScore || c != shownCoins {
+            shownScore = m
+            shownCoins = c
+            DispatchQueue.main.async { self.scoreLabel.text = "\(m) m   ◆ \(c)" }
+        }
+    }
+
+    private func spawnPattern() {
+        let z: Float = -120
+        let lanes = [-1, 0, 1].shuffled()
+        let count = Int.random(in: 1...2)
+        for i in 0..<count {
+            addObstacle(lane: lanes[i], z: z, tall: Bool.random())
+        }
+        if count < 3, Int.random(in: 0..<100) < 70 {
+            let free = lanes[count]
+            for k in 0..<5 {
+                addCoin(lane: free, z: z - Float(k) * 2.4)
+            }
+        }
+    }
+
+    private func addObstacle(lane l: Int, z: Float, tall: Bool) {
+        let h: Float = tall ? 2.4 : 0.9
+        let n = SCNNode(geometry: tall ? tallGeo : lowGeo)
+        n.position = SCNVector3(Float(l) * laneWidth, h / 2, z)
+        scene.rootNode.addChildNode(n)
+        obstacles.append(Item(node: n, halfW: 1.0, halfD: tall ? 0.6 : 0.5, height: h))
+    }
+
+    private func addCoin(lane l: Int, z: Float) {
+        let holder = SCNNode()
+        let disc = SCNNode(geometry: coinGeo)
+        disc.eulerAngles.x = .pi / 2
+        holder.addChildNode(disc)
+        holder.position = SCNVector3(Float(l) * laneWidth, 1.0, z)
+        holder.runAction(.repeatForever(.rotateBy(x: 0, y: .pi * 2, z: 0, duration: 1.1)))
+        scene.rootNode.addChildNode(holder)
+        coins.append(Item(node: holder, halfW: 0.4, halfD: 0.4, height: 0.8))
+    }
+
+    private func crash() {
+        alive = false
+        crashTime = CACurrentMediaTime()
+        ball.isHidden = true
+        ringNode.isHidden = true
+        trail.birthRate = 0
+        burst(at: player.position, color: UIColor(red: 1.0, green: 0.35, blue: 0.2, alpha: 1),
+              rate: 2500, velocity: 9, life: 1.0)
+        burst(at: player.position, color: UIColor(red: 0.2, green: 0.9, blue: 1.0, alpha: 1),
+              rate: 1200, velocity: 6, life: 1.2)
+
+        let shake = SCNAction.sequence([
+            .move(by: SCNVector3(0.35, 0.2, 0), duration: 0.04),
+            .move(by: SCNVector3(-0.7, -0.4, 0), duration: 0.06),
+            .move(by: SCNVector3(0.6, 0.3, 0), duration: 0.06),
+            .move(by: SCNVector3(-0.4, -0.1, 0), duration: 0.06),
+            .move(by: SCNVector3(0.15, 0.0, 0), duration: 0.06)
+        ])
+        cameraNode.runAction(shake)
+        
+        showGameOver()
+    }
+
+    private func burst(at pos: SCNVector3, color: UIColor, rate: CGFloat, velocity: CGFloat, life: CGFloat) {
+        let ps = SCNParticleSystem()
+        ps.particleImage = softDot
+        ps.birthRate = rate
+        ps.emissionDuration = 0.12
+        ps.loops = false
+        ps.particleLifeSpan = life
+        ps.particleLifeSpanVariation = life * 0.5
+        ps.particleSize = 0.22
+        ps.particleSizeVariation = 0.15
+        ps.particleColor = color
+        ps.particleColorVariation = SCNVector4(0.2, 0.2, 0.2, 0)
+        ps.emitterShape = SCNSphere(radius: 0.3)
+        ps.spreadingAngle = 180
+        ps.emittingDirection = SCNVector3(0, 1, 0)
+        ps.particleVelocity = velocity
+        ps.particleVelocityVariation = velocity * 0.5
+        ps.acceleration = SCNVector3(0, -6, 0)
+        ps.blendMode = .additive
+        ps.isLightingEnabled = false
+        let node = SCNNode()
+        node.position = pos
+        node.addParticleSystem(ps)
+        scene.rootNode.addChildNode(node)
+        node.runAction(.sequence([.wait(duration: 2.5), .removeFromParentNode()]))
+    }
+}
