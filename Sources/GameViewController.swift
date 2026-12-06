@@ -1,44 +1,52 @@
 
+
 import UIKit
 import SceneKit
 
 // MARK: - APP
+
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {
+
     var window: UIWindow?
 
     func application(
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
     ) -> Bool {
-        let w = UIWindow(frame: UIScreen.main.bounds)
-        w.rootViewController = GameViewController()
-        w.makeKeyAndVisible()
-        window = w
+
+        let window = UIWindow(frame: UIScreen.main.bounds)
+        window.rootViewController = GameViewController()
+        window.makeKeyAndVisible()
+        self.window = window
+
         return true
     }
 }
 
-// MARK: - ARTE PROCEDURAL
+// MARK: - ARTE
+
 enum Art {
 
     static func sky() -> UIImage {
+
         let size = CGSize(width: 4, height: 512)
 
-        return UIGraphicsImageRenderer(size: size).image { ctx in
+        return UIGraphicsImageRenderer(size: size).image { context in
+
             let colors = [
-                UIColor(red: 0.01, green: 0, blue: 0.06, alpha: 1).cgColor,
-                UIColor(red: 0.45, green: 0.06, blue: 0.42, alpha: 1).cgColor,
-                UIColor(red: 0.12, green: 0.03, blue: 0.22, alpha: 1).cgColor
+                UIColor(red: 0.005, green: 0, blue: 0.035, alpha: 1).cgColor,
+                UIColor(red: 0.25, green: 0.025, blue: 0.3, alpha: 1).cgColor,
+                UIColor(red: 0.035, green: 0.015, blue: 0.12, alpha: 1).cgColor
             ] as CFArray
 
             let gradient = CGGradient(
                 colorsSpace: CGColorSpaceCreateDeviceRGB(),
                 colors: colors,
-                locations: [0, 0.48, 0.62]
+                locations: [0, 0.48, 1]
             )!
 
-            ctx.cgContext.drawLinearGradient(
+            context.cgContext.drawLinearGradient(
                 gradient,
                 start: .zero,
                 end: CGPoint(x: 0, y: 512),
@@ -47,10 +55,38 @@ enum Art {
         }
     }
 
-    static func softDot() -> UIImage {
+    static func glow(
+        _ color: UIColor,
+        intensity: CGFloat = 2
+    ) -> SCNMaterial {
+
+        let material = SCNMaterial()
+        material.lightingModel = .physicallyBased
+        material.diffuse.contents = UIColor(white: 0.07, alpha: 1)
+        material.emission.contents = color
+        material.emission.intensity = intensity
+        material.metalness.contents = 0.8
+        material.roughness.contents = 0.25
+
+        return material
+    }
+
+    static func neon(_ color: UIColor) -> SCNMaterial {
+
+        let material = SCNMaterial()
+        material.lightingModel = .constant
+        material.diffuse.contents = color
+        material.emission.contents = color
+
+        return material
+    }
+
+    static func dot() -> UIImage {
+
         let size = CGSize(width: 64, height: 64)
 
-        return UIGraphicsImageRenderer(size: size).image { ctx in
+        return UIGraphicsImageRenderer(size: size).image { context in
+
             let colors = [
                 UIColor.white.cgColor,
                 UIColor.white.withAlphaComponent(0).cgColor
@@ -62,134 +98,37 @@ enum Art {
                 locations: [0, 1]
             )!
 
-            let center = CGPoint(x: 32, y: 32)
-
-            ctx.cgContext.drawRadialGradient(
+            context.cgContext.drawRadialGradient(
                 gradient,
-                startCenter: center,
+                startCenter: CGPoint(x: 32, y: 32),
                 startRadius: 0,
-                endCenter: center,
+                endCenter: CGPoint(x: 32, y: 32),
                 endRadius: 32,
                 options: []
             )
         }
     }
 
-    static func lanes() -> UIImage {
-        let size = CGSize(width: 512, height: 64)
-
-        return UIGraphicsImageRenderer(size: size).image { ctx in
-            UIColor.black.setFill()
-            ctx.fill(CGRect(origin: .zero, size: size))
-
-            UIColor(red: 0.1, green: 0.8, blue: 1, alpha: 0.9).setFill()
-            ctx.fill(CGRect(x: 168, y: 0, width: 5, height: 64))
-            ctx.fill(CGRect(x: 339, y: 0, width: 5, height: 64))
-        }
-    }
-
-    static func windows() -> UIImage {
-        let palette: [UIColor] = [
-            UIColor(red: 0.1, green: 0.9, blue: 1, alpha: 1),
-            UIColor(red: 1, green: 0.2, blue: 0.8, alpha: 1),
-            UIColor(red: 1, green: 0.7, blue: 0.2, alpha: 1),
-            UIColor(red: 0.6, green: 0.35, blue: 1, alpha: 1)
-        ]
-
-        let main = palette.randomElement()!
-        let size = CGSize(width: 128, height: 640)
-
-        return UIGraphicsImageRenderer(size: size).image { ctx in
-            UIColor.black.setFill()
-            ctx.fill(CGRect(origin: .zero, size: size))
-
-            for row in 0..<40 {
-                for col in 0..<8 {
-                    if Int.random(in: 0..<100) < 36 {
-                        let color = Int.random(in: 0..<100) < 80
-                            ? main
-                            : palette.randomElement()!
-
-                        color.setFill()
-
-                        ctx.fill(
-                            CGRect(
-                                x: col * 16 + 3,
-                                y: row * 16 + 3,
-                                width: 10,
-                                height: 10
-                            )
-                        )
-                    }
-                }
-            }
-        }
-    }
-
-    static func glow(_ color: UIColor, intensity: CGFloat = 1.5) -> SCNMaterial {
-        let material = SCNMaterial()
-        material.lightingModel = .physicallyBased
-        material.diffuse.contents = UIColor(white: 0.05, alpha: 1)
-        material.emission.contents = color
-        material.emission.intensity = intensity
-        material.metalness.contents = 0.6
-        material.roughness.contents = 0.3
-        return material
-    }
-
-    static func neon(_ color: UIColor) -> SCNMaterial {
-        let material = SCNMaterial()
-        material.lightingModel = .constant
-        material.diffuse.contents = color
-        return material
-    }
-
     static func trail() -> SCNParticleSystem {
-        let ps = SCNParticleSystem()
 
-        ps.birthRate = 120
-        ps.particleLifeSpan = 0.8
-        ps.particleLifeSpanVariation = 0.3
-        ps.particleSize = 0.15
-        ps.particleSizeVariation = 0.1
-        ps.particleColor = UIColor(red: 0, green: 1, blue: 0.8, alpha: 1)
-        ps.particleColorVariation = SCNVector4(0.1, 0.1, 0, 0)
-        ps.emitterShape = SCNSphere(radius: 0.1)
-        ps.emittingDirection = SCNVector3(0, 0.1, 1)
-        ps.spreadingAngle = 45
-        ps.particleVelocity = 5
-        ps.particleVelocityVariation = 3
-        ps.blendMode = .additive
-        ps.isLightingEnabled = true
-        ps.isLocal = false
+        let particle = SCNParticleSystem()
 
-        let fade = CABasicAnimation(keyPath: "opacity")
-        fade.fromValue = 1
-        fade.toValue = 0
-        fade.duration = 1
+        particle.birthRate = 130
+        particle.particleLifeSpan = 0.7
+        particle.particleSize = 0.12
+        particle.particleSizeVariation = 0.08
+        particle.particleColor = UIColor.cyan
+        particle.particleVelocity = 4
+        particle.particleVelocityVariation = 2
+        particle.spreadingAngle = 40
+        particle.blendMode = .additive
+        particle.isLightingEnabled = false
 
-        ps.propertyControllers = [
-            .opacity: SCNParticlePropertyController(animation: fade)
-        ]
-
-        return ps
+        return particle
     }
 }
 
-// MARK: - OBJETOS
-final class Item {
-    let node: SCNNode
-    let halfW: Float
-    let halfD: Float
-    let height: Float
-
-    init(node: SCNNode, halfW: Float, halfD: Float, height: Float) {
-        self.node = node
-        self.halfW = halfW
-        self.halfD = halfD
-        self.height = height
-    }
-}
+// MARK: - ESTADO
 
 enum GameState {
     case lobby
@@ -197,66 +136,50 @@ enum GameState {
     case gameOver
 }
 
-// MARK: - JUEGO PRINCIPAL
+final class Item {
+
+    let node: SCNNode
+    let halfW: Float
+    let halfD: Float
+    let height: Float
+
+    init(
+        node: SCNNode,
+        halfW: Float,
+        halfD: Float,
+        height: Float
+    ) {
+
+        self.node = node
+        self.halfW = halfW
+        self.halfD = halfD
+        self.height = height
+    }
+}
+
+// MARK: - JUEGO
+
 final class GameViewController: UIViewController, SCNSceneRendererDelegate {
 
-    // Escena
     private let scnView = SCNView()
     private let scene = SCNScene()
 
     private let cameraRig = SCNNode()
     private let cameraNode = SCNNode()
+
     private let player = SCNNode()
     private let ball = SCNNode()
     private let ringNode = SCNNode()
 
-    private let trail = Art.trail()
-    private let softDot = Art.softDot()
+    private let particleTrail = Art.trail()
+    private let particleImage = Art.dot()
 
-    // Geometrías
-    private let tallGeo: SCNBox = {
-        let g = SCNBox(width: 2, height: 2.4, length: 1.2, chamferRadius: 0.08)
-        g.materials = [
-            Art.glow(
-                UIColor(red: 1, green: 0.12, blue: 0.3, alpha: 1),
-                intensity: 1.6
-            )
-        ]
-        return g
-    }()
-
-    private let lowGeo: SCNBox = {
-        let g = SCNBox(width: 2, height: 0.9, length: 1, chamferRadius: 0.08)
-        g.materials = [
-            Art.glow(
-                UIColor(red: 1, green: 0.6, blue: 0.1, alpha: 1),
-                intensity: 1.6
-            )
-        ]
-        return g
-    }()
-
-    private let coinGeo: SCNCylinder = {
-        let g = SCNCylinder(radius: 0.38, height: 0.08)
-        g.materials = [
-            Art.glow(
-                UIColor(red: 1, green: 0.82, blue: 0.15, alpha: 1),
-                intensity: 1.8
-            )
-        ]
-        return g
-    }()
-
-    // Mundo
     private var obstacles: [Item] = []
     private var coins: [Item] = []
+
     private var buildings: [SCNNode] = []
     private var stripes: [SCNNode] = []
 
-    private let stripeSpan: Float = 160
-    private let buildSpan: Float = 160
-
-    // Estado
     private var currentState: GameState = .lobby
 
     private let laneWidth: Float = 2.4
@@ -273,31 +196,30 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
     private var lastTime: TimeInterval = 0
 
     private var distSinceSpawn: Float = 0
-    private var nextGap: Float = 20
+    private var nextGap: Float = 19
+
+    private var pendingMove = 0
+    private var jumpRequested = false
 
     private var shownScore = -1
     private var shownCoins = -1
 
-    private var crashTime: TimeInterval = 0
-
-    // Cámara
     private let menuCameraPos = SCNVector3(0, 2, 5)
     private let gameCameraPos = SCNVector3(0, 2.8, 7)
 
-    // Entrada
-    private var startRequested = false
-    private var pendingMove = 0
-    private var jumpRequested = false
-
     // UI
+
     private let scoreLabel = UILabel()
+    private let titleLabel = UILabel()
     private let messageLabel = UILabel()
-    private let lobbyTitleLabel = UILabel()
+
     private let playButton = UIButton(type: .system)
+    private let retryButton = UIButton(type: .system)
 
     private let impact = UIImpactFeedbackGenerator(style: .light)
 
     override var prefersStatusBarHidden: Bool { true }
+
     override var prefersHomeIndicatorAutoHidden: Bool { true }
 
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
@@ -305,30 +227,14 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
     }
 
     // MARK: CICLO DE VIDA
+
     override func viewDidLoad() {
+
         super.viewDidLoad()
 
         view.backgroundColor = .black
 
-        scnView.frame = view.bounds
-        scnView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        scnView.scene = scene
-        scnView.delegate = self
-        scnView.isPlaying = true
-        scnView.rendersContinuously = true
-
-        // Objetivo de 120 FPS en dispositivos compatibles.
-        scnView.preferredFramesPerSecond = 120
-
-        scnView.antialiasingMode = .multisampling4X
-        scnView.backgroundColor = .black
-
-        // Iluminación global corregida.
-        scene.lightingEnvironment.contents = Art.sky()
-        scene.lightingEnvironment.intensity = 2.0
-
-        view.addSubview(scnView)
-
+        configureSceneView()
         buildScene()
         buildHUD()
         setupLobby()
@@ -337,281 +243,354 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
         impact.prepare()
     }
 
-    override func viewDidDisappear(_ animated: Bool) {
-        super.viewDidDisappear(animated)
-        scnView.isPlaying = false
-    }
-
     override func viewDidAppear(_ animated: Bool) {
+
         super.viewDidAppear(animated)
         scnView.isPlaying = true
     }
 
+    override func viewDidDisappear(_ animated: Bool) {
+
+        super.viewDidDisappear(animated)
+        scnView.isPlaying = false
+    }
+
+    private func configureSceneView() {
+
+        scnView.frame = view.bounds
+        scnView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+
+        scnView.scene = scene
+        scnView.delegate = self
+        scnView.isPlaying = true
+        scnView.rendersContinuously = true
+
+        scnView.preferredFramesPerSecond = 60
+        scnView.antialiasingMode = .multisampling4X
+        scnView.backgroundColor = .black
+
+        view.addSubview(scnView)
+    }
+
     // MARK: ESCENA
+
     private func buildScene() {
 
         scene.background.contents = Art.sky()
 
-        // Cámara
-        let cam = SCNCamera()
+        scene.lightingEnvironment.contents = Art.sky()
+        scene.lightingEnvironment.intensity = 1.5
 
-        cam.zNear = 0.5
-        cam.zFar = 300
-        cam.fieldOfView = 60
+        scene.fogColor = UIColor(
+            red: 0.035,
+            green: 0.01,
+            blue: 0.08,
+            alpha: 1
+        )
 
-        cam.wantsHDR = true
-        cam.bloomIntensity = 0.5
-        cam.bloomThreshold = 0.9
-        cam.vignettingIntensity = 0.8
-        cam.vignettingPower = 1.5
-        cam.saturation = 1.1
-        cam.contrast = 0.2
-        cam.wantsExposureAdaptation = true
+        scene.fogStartDistance = 35
+        scene.fogEndDistance = 160
+        scene.fogDensityExponent = 2
 
-        cameraNode.camera = cam
+        buildCamera()
+        buildLights()
+        buildRoad()
+        buildBuildings()
+        buildPlayer()
+    }
+
+    // MARK: CÁMARA
+
+    private func buildCamera() {
+
+        let camera = SCNCamera()
+
+        camera.zNear = 0.1
+        camera.zFar = 300
+        camera.fieldOfView = 60
+
+        camera.wantsHDR = true
+        camera.bloomIntensity = 0.8
+        camera.bloomThreshold = 0.8
+        camera.vignettingIntensity = 0.7
+        camera.vignettingPower = 1.5
+        camera.saturation = 1.15
+
+        cameraNode.camera = camera
         cameraNode.eulerAngles.x = -0.1
 
         cameraRig.position = menuCameraPos
         cameraRig.addChildNode(cameraNode)
 
         scene.rootNode.addChildNode(cameraRig)
+    }
 
-        // Luz ambiental
+    // MARK: ILUMINACIÓN
+
+    private func buildLights() {
+
         let ambient = SCNNode()
         let ambientLight = SCNLight()
 
         ambientLight.type = .ambient
         ambientLight.color = UIColor(
-            red: 0.05,
-            green: 0.02,
-            blue: 0.1,
+            red: 0.2,
+            green: 0.16,
+            blue: 0.35,
             alpha: 1
         )
-        ambientLight.intensity = 300
+        ambientLight.intensity = 350
 
         ambient.light = ambientLight
         scene.rootNode.addChildNode(ambient)
 
-        // Luz direccional
-        let sun = SCNNode()
-        let sunLight = SCNLight()
+        let directional = SCNNode()
+        let light = SCNLight()
 
-        sunLight.type = .directional
-        sunLight.color = UIColor(
-            red: 0.4,
-            green: 0.5,
+        light.type = .directional
+        light.color = UIColor(
+            red: 0.45,
+            green: 0.55,
             blue: 1,
             alpha: 1
         )
 
-        sunLight.intensity = 1200
-        sunLight.castsShadow = true
-        sunLight.shadowMode = .forward
-        sunLight.shadowColor = UIColor(white: 0, alpha: 0.8)
-        sunLight.shadowRadius = 5
-        sunLight.shadowSampleCount = 16
-        sunLight.shadowMapSize = CGSize(width: 2048, height: 2048)
-        sunLight.orthographicScale = 40
+        light.intensity = 1100
+        light.castsShadow = true
+        light.shadowMode = .forward
+        light.shadowRadius = 5
+        light.shadowSampleCount = 8
+        light.shadowMapSize = CGSize(width: 1024, height: 1024)
 
-        sun.light = sunLight
-        sun.eulerAngles = SCNVector3(
-            -Float.pi / 2.5,
-            Float.pi / 4,
-            0
-        )
+        directional.light = light
+        directional.eulerAngles = SCNVector3(-0.9, 0.6, 0)
 
-        scene.rootNode.addChildNode(sun)
+        scene.rootNode.addChildNode(directional)
+    }
 
-        // Carretera
+    // MARK: CARRETERA
+
+    private func buildRoad() {
+
         let road = SCNPlane(width: 7.2, height: 400)
 
-        let roadMaterial = SCNMaterial()
-        roadMaterial.lightingModel = .physicallyBased
-        roadMaterial.diffuse.contents = UIColor(
-            red: 0.01,
-            green: 0.01,
-            blue: 0.03,
+        let material = SCNMaterial()
+        material.lightingModel = .physicallyBased
+        material.diffuse.contents = UIColor(
+            red: 0.012,
+            green: 0.012,
+            blue: 0.025,
             alpha: 1
         )
-        roadMaterial.roughness.contents = 0.8
-        roadMaterial.metalness.contents = 0.1
-        roadMaterial.emission.contents = Art.lanes()
-        roadMaterial.emission.intensity = 0.6
+        material.metalness.contents = 0.35
+        material.roughness.contents = 0.4
 
-        road.materials = [roadMaterial]
+        road.materials = [material]
 
         let roadNode = SCNNode(geometry: road)
-        roadNode.eulerAngles.x = -Float.pi / 2
+        roadNode.eulerAngles.x = -.pi / 2
         roadNode.position = SCNVector3(0, 0, -190)
 
         scene.rootNode.addChildNode(roadNode)
 
-        // Suelo
         let floor = SCNPlane(width: 160, height: 400)
 
         let floorMaterial = SCNMaterial()
-        floorMaterial.lightingModel = .physicallyBased
         floorMaterial.diffuse.contents = UIColor(
-            red: 0.01,
+            red: 0.012,
             green: 0.005,
-            blue: 0.03,
+            blue: 0.035,
             alpha: 1
         )
-        floorMaterial.roughness.contents = 0.8
+        floorMaterial.roughness.contents = 0.9
 
         floor.materials = [floorMaterial]
 
         let floorNode = SCNNode(geometry: floor)
-        floorNode.eulerAngles.x = -Float.pi / 2
-        floorNode.position = SCNVector3(0, -0.03, -190)
+        floorNode.eulerAngles.x = -.pi / 2
+        floorNode.position = SCNVector3(0, -0.04, -190)
 
         scene.rootNode.addChildNode(floorNode)
 
-        // Barandillas
-        let railGeo = SCNBox(
-            width: 0.15,
-            height: 0.3,
-            length: 400,
-            chamferRadius: 0
-        )
+        // Límites de la pista
 
-        let left = SCNNode(geometry: railGeo.copy() as? SCNGeometry)
-        left.geometry?.materials = [
-            Art.neon(UIColor(red: 0.1, green: 0.9, blue: 1, alpha: 1))
-        ]
-        left.position = SCNVector3(-3.7, 0.15, -190)
+        for side: Float in [-1, 1] {
 
-        scene.rootNode.addChildNode(left)
+            let rail = SCNBox(
+                width: 0.13,
+                height: 0.25,
+                length: 400,
+                chamferRadius: 0.02
+            )
 
-        let right = SCNNode(geometry: railGeo.copy() as? SCNGeometry)
-        right.geometry?.materials = [
-            Art.neon(UIColor(red: 1, green: 0.2, blue: 0.8, alpha: 1))
-        ]
-        right.position = SCNVector3(3.7, 0.15, -190)
+            rail.materials = [
+                Art.neon(
+                    side < 0 ? .cyan : .magenta
+                )
+            ]
 
-        scene.rootNode.addChildNode(right)
+            let node = SCNNode(geometry: rail)
+
+            node.position = SCNVector3(
+                side * 3.7,
+                0.13,
+                -190
+            )
+
+            scene.rootNode.addChildNode(node)
+        }
 
         // Rayas de velocidad
-        let stripeGeo = SCNBox(
-            width: 7.2,
-            height: 0.02,
+
+        let stripeGeometry = SCNBox(
+            width: 7.1,
+            height: 0.025,
             length: 0.12,
             chamferRadius: 0
         )
 
-        stripeGeo.materials = [
-            Art.neon(UIColor(red: 0.05, green: 0.45, blue: 0.6, alpha: 1))
+        stripeGeometry.materials = [
+            Art.neon(
+                UIColor(
+                    red: 0.05,
+                    green: 0.5,
+                    blue: 0.8,
+                    alpha: 1
+                )
+            )
         ]
 
-        for i in 0..<40 {
-            let stripe = SCNNode(geometry: stripeGeo)
+        for index in 0..<40 {
+
+            let stripe = SCNNode(geometry: stripeGeometry)
+
             stripe.position = SCNVector3(
                 0,
-                0.03,
-                4 - Float(i) * 4
+                0.025,
+                4 - Float(index) * 4
             )
 
             scene.rootNode.addChildNode(stripe)
             stripes.append(stripe)
         }
+    }
 
-        // Edificios
-        var windowMaterials: [SCNMaterial] = []
+    // MARK: CIUDAD
 
-        for _ in 0..<4 {
-            let material = SCNMaterial()
+    private func buildBuildings() {
 
-            material.lightingModel = .physicallyBased
-            material.diffuse.contents = UIColor(
-                red: 0.04,
-                green: 0.04,
-                blue: 0.08,
-                alpha: 1
-            )
-            material.emission.contents = Art.windows()
-            material.emission.intensity = 1.3
-            material.metalness.contents = 0.3
-            material.roughness.contents = 0.6
+        for _ in 0..<16 {
 
-            windowMaterials.append(material)
-        }
-
-        for i in 0..<16 {
             for side in ["L", "R"] {
-                let box = SCNBox(
+
+                let geometry = SCNBox(
                     width: 1,
                     height: 1,
                     length: 1,
-                    chamferRadius: 0
+                    chamferRadius: 0.02
                 )
 
-                box.materials = [windowMaterials.randomElement()!]
+                let material = SCNMaterial()
+                material.lightingModel = .physicallyBased
 
-                let building = SCNNode(geometry: box)
+                material.diffuse.contents = UIColor(
+                    red: 0.035,
+                    green: 0.035,
+                    blue: 0.075,
+                    alpha: 1
+                )
+
+                material.emission.contents = UIColor(
+                    red: 0.15,
+                    green: 0.12,
+                    blue: 0.3,
+                    alpha: 1
+                )
+
+                material.emission.intensity = 0.3
+
+                geometry.materials = [material]
+
+                let building = SCNNode(geometry: geometry)
                 building.name = side
 
                 placeBuilding(
                     building,
-                    z: 10 - Float(i) * 10 - Float.random(in: 0...3)
+                    z: -Float.random(in: 0...150)
                 )
 
                 scene.rootNode.addChildNode(building)
                 buildings.append(building)
             }
         }
+    }
 
-        // Jugador
+    private func placeBuilding(_ building: SCNNode, z: Float) {
+
+        let width = Float.random(in: 3...5)
+        let height = Float.random(in: 8...28)
+        let depth = Float.random(in: 4...8)
+
+        let side: Float = building.name == "L" ? -1 : 1
+
+        building.scale = SCNVector3(width, height, depth)
+
+        building.position = SCNVector3(
+            side * (6.5 + width / 2 + Float.random(in: 0...2)),
+            height / 2,
+            z
+        )
+    }
+
+    // MARK: JUGADOR
+
+    private func buildPlayer() {
+
         let sphere = SCNSphere(radius: 0.5)
         sphere.segmentCount = 64
 
-        let playerMaterial = SCNMaterial()
-        playerMaterial.lightingModel = .physicallyBased
-        playerMaterial.diffuse.contents = UIColor(
-            red: 0.1,
-            green: 0.15,
+        let material = SCNMaterial()
+        material.lightingModel = .physicallyBased
+
+        material.diffuse.contents = UIColor(
+            red: 0.05,
+            green: 0.12,
             blue: 0.2,
             alpha: 1
         )
-        playerMaterial.emission.contents = UIColor(
-            red: 0.1,
-            green: 0.9,
-            blue: 1,
-            alpha: 1
-        )
-        playerMaterial.emission.intensity = 0.3
-        playerMaterial.metalness.contents = 1.0
-        playerMaterial.roughness.contents = 0.15
 
-        // IMPORTANTE: lightingEnvironment pertenece a SCNScene,
-        // no a SCNMaterial.
-        scene.lightingEnvironment.contents = Art.sky()
-        scene.lightingEnvironment.intensity = 2.0
+        material.emission.contents = UIColor.cyan
+        material.emission.intensity = 0.45
 
-        sphere.materials = [playerMaterial]
+        material.metalness.contents = 1
+        material.roughness.contents = 0.12
+
+        sphere.materials = [material]
 
         ball.geometry = sphere
         player.addChildNode(ball)
 
-        // Anillo
+        // Anillo de energía
+
         let torus = SCNTorus(
             ringRadius: 0.75,
             pipeRadius: 0.035
         )
 
         torus.materials = [
-            Art.neon(UIColor(red: 1, green: 0.2, blue: 0.85, alpha: 1))
+            Art.neon(.magenta)
         ]
 
-        let ringTilt = SCNNode(geometry: torus)
-        ringTilt.eulerAngles.x = 0.5
+        let ring = SCNNode(geometry: torus)
+        ring.eulerAngles.x = 0.5
 
-        ringNode.addChildNode(ringTilt)
+        ringNode.addChildNode(ring)
 
         ringNode.runAction(
             .repeatForever(
                 .rotateBy(
                     x: 0,
-                    y: .pi * 2,
+                    y: CGFloat.pi * 2,
                     z: 0,
                     duration: 1.4
                 )
@@ -621,31 +600,27 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
         player.addChildNode(ringNode)
 
         // Luz del jugador
-        let playerLightNode = SCNNode()
-        let playerLight = SCNLight()
 
-        playerLight.type = .omni
-        playerLight.color = UIColor(
-            red: 0.2,
-            green: 0.9,
-            blue: 1,
-            alpha: 1
-        )
-        playerLight.intensity = 700
-        playerLight.attenuationStartDistance = 1
-        playerLight.attenuationEndDistance = 14
+        let lightNode = SCNNode()
+        let light = SCNLight()
 
-        playerLightNode.light = playerLight
-        playerLightNode.position = SCNVector3(0, 1.2, 0)
+        light.type = .omni
+        light.color = .cyan
+        light.intensity = 650
+        light.attenuationEndDistance = 12
 
-        player.addChildNode(playerLightNode)
+        lightNode.light = light
+        lightNode.position = SCNVector3(0, 1, 0)
 
-        // Partículas
+        player.addChildNode(lightNode)
+
+        // Estela
+
         let trailNode = SCNNode()
-        trailNode.position = SCNVector3(0, 0, 0.4)
+        trailNode.position = SCNVector3(0, 0, 0.35)
 
-        trail.particleImage = softDot
-        trailNode.addParticleSystem(trail)
+        particleTrail.particleImage = particleImage
+        trailNode.addParticleSystem(particleTrail)
 
         player.addChildNode(trailNode)
 
@@ -653,58 +628,71 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
 
         scene.rootNode.addChildNode(player)
 
-        trail.birthRate = 0
+        particleTrail.birthRate = 0
     }
 
-    // MARK: EDIFICIOS
-    private func placeBuilding(_ building: SCNNode, z: Float) {
+    // MARK: INTERFAZ
 
-        let w = Float.random(in: 3...5)
-        let h = Float.random(in: 8...28)
-        let d = Float.random(in: 4...7)
-
-        let side: Float = building.name == "L" ? -1 : 1
-
-        building.scale = SCNVector3(w, h, d)
-
-        building.position = SCNVector3(
-            side * (6.5 + w / 2 + Float.random(in: 0...2.5)),
-            h / 2,
-            z
-        )
-    }
-
-    // MARK: HUD
     private func buildHUD() {
 
         scoreLabel.font = UIFont.monospacedSystemFont(
             ofSize: 22,
             weight: .heavy
         )
+
         scoreLabel.textColor = .white
-        scoreLabel.layer.shadowColor = UIColor.cyan.cgColor
-        scoreLabel.layer.shadowRadius = 6
-        scoreLabel.layer.shadowOpacity = 0.9
-        scoreLabel.layer.shadowOffset = .zero
         scoreLabel.text = "0 m   ◆ 0"
         scoreLabel.translatesAutoresizingMaskIntoConstraints = false
         scoreLabel.isHidden = true
 
+        scoreLabel.layer.shadowColor = UIColor.cyan.cgColor
+        scoreLabel.layer.shadowRadius = 8
+        scoreLabel.layer.shadowOpacity = 1
+
         view.addSubview(scoreLabel)
 
-        messageLabel.numberOfLines = 0
         messageLabel.textAlignment = .center
+        messageLabel.numberOfLines = 0
         messageLabel.textColor = .white
-        messageLabel.layer.shadowColor = UIColor.magenta.cgColor
-        messageLabel.layer.shadowRadius = 8
-        messageLabel.layer.shadowOpacity = 0.9
-        messageLabel.layer.shadowOffset = .zero
         messageLabel.translatesAutoresizingMaskIntoConstraints = false
         messageLabel.isHidden = true
 
         view.addSubview(messageLabel)
 
+        retryButton.setTitle("REINTENTAR", for: .normal)
+        retryButton.titleLabel?.font = UIFont.systemFont(
+            ofSize: 23,
+            weight: .black
+        )
+
+        retryButton.setTitleColor(.white, for: .normal)
+        retryButton.backgroundColor = UIColor(
+            red: 0.02,
+            green: 0.32,
+            blue: 0.42,
+            alpha: 0.95
+        )
+
+        retryButton.layer.cornerRadius = 15
+        retryButton.layer.borderWidth = 2
+        retryButton.layer.borderColor = UIColor.cyan.cgColor
+        retryButton.layer.shadowColor = UIColor.cyan.cgColor
+        retryButton.layer.shadowRadius = 12
+        retryButton.layer.shadowOpacity = 0.9
+
+        retryButton.translatesAutoresizingMaskIntoConstraints = false
+        retryButton.isHidden = true
+
+        retryButton.addTarget(
+            self,
+            action: #selector(retryGame),
+            for: .touchUpInside
+        )
+
+        view.addSubview(retryButton)
+
         NSLayoutConstraint.activate([
+
             scoreLabel.leadingAnchor.constraint(
                 equalTo: view.safeAreaLayoutGuide.leadingAnchor,
                 constant: 20
@@ -712,74 +700,97 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
 
             scoreLabel.topAnchor.constraint(
                 equalTo: view.safeAreaLayoutGuide.topAnchor,
-                constant: 24
+                constant: 22
+            ),
+
+            messageLabel.centerXAnchor.constraint(
+                equalTo: view.centerXAnchor
             ),
 
             messageLabel.centerYAnchor.constraint(
                 equalTo: view.centerYAnchor,
-                constant: -40
+                constant: -65
             ),
 
             messageLabel.leadingAnchor.constraint(
                 equalTo: view.leadingAnchor,
-                constant: 24
+                constant: 20
             ),
 
             messageLabel.trailingAnchor.constraint(
                 equalTo: view.trailingAnchor,
-                constant: -24
-            )
+                constant: -20
+            ),
+
+            retryButton.centerXAnchor.constraint(
+                equalTo: view.centerXAnchor
+            ),
+
+            retryButton.bottomAnchor.constraint(
+                equalTo: view.safeAreaLayoutGuide.bottomAnchor,
+                constant: -75
+            ),
+
+            retryButton.widthAnchor.constraint(equalToConstant: 230),
+            retryButton.heightAnchor.constraint(equalToConstant: 65)
         ])
     }
 
-    // MARK: LOBBY
+    // MARK: MENÚ
+
     private func setupLobby() {
 
-        lobbyTitleLabel.text = "NEON\nRUNNER"
-        lobbyTitleLabel.numberOfLines = 2
-        lobbyTitleLabel.textAlignment = .center
-        lobbyTitleLabel.font = UIFont.systemFont(
+        titleLabel.text = "NEON\nRUNNER"
+        titleLabel.numberOfLines = 2
+        titleLabel.textAlignment = .center
+
+        titleLabel.font = UIFont.systemFont(
             ofSize: 64,
             weight: .black
         )
-        lobbyTitleLabel.textColor = .white
-        lobbyTitleLabel.layer.shadowColor = UIColor.cyan.cgColor
-        lobbyTitleLabel.layer.shadowRadius = 20
-        lobbyTitleLabel.layer.shadowOpacity = 1
-        lobbyTitleLabel.layer.shadowOffset = .zero
-        lobbyTitleLabel.translatesAutoresizingMaskIntoConstraints = false
 
-        view.addSubview(lobbyTitleLabel)
+        titleLabel.textColor = .white
+        titleLabel.translatesAutoresizingMaskIntoConstraints = false
 
-        playButton.setTitle("INICIAR", for: .normal)
+        titleLabel.layer.shadowColor = UIColor.cyan.cgColor
+        titleLabel.layer.shadowRadius = 20
+        titleLabel.layer.shadowOpacity = 1
+
+        view.addSubview(titleLabel)
+
+        playButton.setTitle("JUGAR", for: .normal)
+
         playButton.titleLabel?.font = UIFont.systemFont(
             ofSize: 28,
-            weight: .bold
+            weight: .black
         )
+
         playButton.setTitleColor(.cyan, for: .normal)
+        playButton.backgroundColor = UIColor.black.withAlphaComponent(0.65)
+
         playButton.layer.borderColor = UIColor.cyan.cgColor
         playButton.layer.borderWidth = 3
         playButton.layer.cornerRadius = 15
-        playButton.backgroundColor = UIColor.black.withAlphaComponent(0.5)
+
+        playButton.translatesAutoresizingMaskIntoConstraints = false
 
         playButton.addTarget(
             self,
-            action: #selector(startGameFromLobby),
+            action: #selector(startGame),
             for: .touchUpInside
         )
-
-        playButton.translatesAutoresizingMaskIntoConstraints = false
 
         view.addSubview(playButton)
 
         NSLayoutConstraint.activate([
-            lobbyTitleLabel.centerXAnchor.constraint(
+
+            titleLabel.centerXAnchor.constraint(
                 equalTo: view.centerXAnchor
             ),
 
-            lobbyTitleLabel.topAnchor.constraint(
+            titleLabel.topAnchor.constraint(
                 equalTo: view.safeAreaLayoutGuide.topAnchor,
-                constant: 80
+                constant: 100
             ),
 
             playButton.centerXAnchor.constraint(
@@ -788,185 +799,187 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
 
             playButton.bottomAnchor.constraint(
                 equalTo: view.safeAreaLayoutGuide.bottomAnchor,
-                constant: -80
+                constant: -85
             ),
 
-            playButton.widthAnchor.constraint(equalToConstant: 200),
-            playButton.heightAnchor.constraint(equalToConstant: 60)
+            playButton.widthAnchor.constraint(equalToConstant: 210),
+            playButton.heightAnchor.constraint(equalToConstant: 65)
         ])
 
         UIView.animate(
-            withDuration: 1.5,
+            withDuration: 1.3,
             delay: 0,
             options: [.repeat, .autoreverse],
             animations: {
                 self.playButton.transform = CGAffineTransform(
-                    scaleX: 1.05,
-                    y: 1.05
+                    scaleX: 1.06,
+                    y: 1.06
                 )
             }
         )
     }
 
-    private func setMessage(title: String, body: String) {
+    // MARK: INICIAR PARTIDA
 
-        let attributed = NSMutableAttributedString(
-            string: title + "\n\n",
-            attributes: [
-                .font: UIFont.systemFont(ofSize: 38, weight: .black),
-                .foregroundColor: UIColor.white
-            ]
-        )
-
-        attributed.append(
-            NSAttributedString(
-                string: body,
-                attributes: [
-                    .font: UIFont.systemFont(
-                        ofSize: 17,
-                        weight: .semibold
-                    ),
-                    .foregroundColor: UIColor(white: 0.92, alpha: 1)
-                ]
-            )
-        )
-
-        messageLabel.attributedText = attributed
-        messageLabel.isHidden = false
-    }
-
-    // MARK: INICIAR
-    @objc private func startGameFromLobby() {
+    @objc private func startGame() {
 
         guard currentState == .lobby else { return }
 
         currentState = .playing
 
+        playButton.isUserInteractionEnabled = false
+
         UIView.animate(
-            withDuration: 0.5,
+            withDuration: 0.25,
             animations: {
-                self.lobbyTitleLabel.alpha = 0
+                self.titleLabel.alpha = 0
                 self.playButton.alpha = 0
-                self.playButton.transform = CGAffineTransform(
+            },
+            completion: { _ in
+                self.titleLabel.isHidden = true
+                self.playButton.isHidden = true
+            }
+        )
+
+        cameraRig.removeAllActions()
+        cameraNode.removeAllActions()
+
+        let cameraMove = SCNAction.move(
+            to: self.gameCameraPos,
+            duration: 0.7
+        )
+
+        cameraMove.timingMode = .easeInEaseOut
+
+        cameraRig.runAction(cameraMove)
+
+        let cameraTilt = SCNAction.rotateTo(
+            x: -0.24,
+            y: 0,
+            z: 0,
+            duration: 0.7
+        )
+
+        cameraTilt.timingMode = .easeInEaseOut
+
+        cameraNode.runAction(cameraTilt)
+
+        activateGraphics()
+
+        resetGame()
+    }
+
+    // MARK: GRÁFICOS
+
+    private func activateGraphics() {
+
+        guard let camera = cameraNode.camera else { return }
+
+        camera.bloomIntensity = 1.15
+        camera.bloomThreshold = 0.7
+
+        scene.fogStartDistance = 25
+        scene.fogEndDistance = 150
+
+        ball.geometry?.firstMaterial?.metalness.contents = 1
+        ball.geometry?.firstMaterial?.roughness.contents = 0.08
+    }
+
+    // MARK: REINTENTAR
+
+    @objc private func retryGame() {
+
+        guard currentState == .gameOver else { return }
+
+        retryButton.isUserInteractionEnabled = false
+
+        UIView.animate(
+            withDuration: 0.2,
+            animations: {
+                self.retryButton.alpha = 0
+                self.retryButton.transform = CGAffineTransform(
                     scaleX: 0.8,
                     y: 0.8
                 )
             },
             completion: { _ in
-                self.lobbyTitleLabel.isHidden = true
-                self.playButton.isHidden = true
+
+                self.retryButton.isHidden = true
+                self.messageLabel.isHidden = true
+
+                self.resetGame()
+
+                self.retryButton.alpha = 1
+                self.retryButton.transform = .identity
+                self.retryButton.isUserInteractionEnabled = true
             }
         )
-
-        let moveCamera = SCNAction.move(
-            to: gameCameraPos,
-            duration: 1.5
-        )
-
-        moveCamera.timingMode = .easeInEaseOut
-
-        let tiltCamera = SCNAction.rotateTo(
-            x: CGFloat(-0.24),
-            y: 0,
-            z: 0,
-            duration: 1.5
-        )
-
-        tiltCamera.timingMode = .easeInEaseOut
-
-        cameraRig.runAction(moveCamera)
-        cameraNode.runAction(tiltCamera)
-
-        activateRealisticGraphics()
-
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
-            guard let self = self,
-                  self.currentState == .playing else { return }
-
-            self.resetGame()
-        }
     }
 
-    // MARK: GRÁFICOS
-    private func activateRealisticGraphics() {
+    // MARK: REINICIAR
 
-        guard let camera = cameraNode.camera else { return }
+    private func resetGame() {
 
-        camera.bloomIntensity = 1.2
-        camera.bloomThreshold = 0.7
-        camera.motionBlurIntensity = 0.6
-
-        scene.rootNode.enumerateChildNodes { node, _ in
-
-            if let light = node.light,
-               light.type == .directional {
-
-                light.shadowMode = .deferred
-                light.shadowMapSize = CGSize(
-                    width: 2048,
-                    height: 2048
-                )
-            }
-
-            if let geometry = node.geometry as? SCNPlane,
-               geometry.width == 7.2,
-               let material = geometry.firstMaterial {
-
-                material.roughness.contents = 0.1
-                material.metalness.contents = 0.8
-                material.emission.intensity = 0.8
-            }
+        for obstacle in obstacles {
+            obstacle.node.removeFromParentNode()
         }
 
-        ball.geometry?.firstMaterial?.metalness.contents = 1.0
-        ball.geometry?.firstMaterial?.roughness.contents = 0.05
+        for coin in coins {
+            coin.node.removeFromParentNode()
+        }
 
-        scene.fogStartDistance = 20
-        scene.fogEndDistance = 150
-        scene.fogDensityExponent = 2.0
-    }
+        obstacles.removeAll()
+        coins.removeAll()
 
-    // MARK: GAME OVER
-    private func showGameOver() {
+        score = 0
+        coinCount = 0
+        speed = 14
 
-        currentState = .gameOver
+        lane = 0
+        velocityY = 0
+        onGround = true
 
-        let meters = Int(score)
-        let collected = coinCount
+        pendingMove = 0
+        jumpRequested = false
 
-        let best = max(
-            UserDefaults.standard.integer(forKey: "best"),
-            meters
-        )
+        distSinceSpawn = 0
+        nextGap = 19
 
-        UserDefaults.standard.set(best, forKey: "best")
+        shownScore = -1
+        shownCoins = -1
+
+        alive = true
+        currentState = .playing
+
+        player.position = SCNVector3(0, 0.5, 0)
+        player.eulerAngles = SCNVector3Zero
+
+        ball.isHidden = false
+        ringNode.isHidden = false
+
+        particleTrail.birthRate = 150
+
+        cameraRig.removeAllActions()
+        cameraNode.removeAllActions()
+
+        cameraRig.position = gameCameraPos
+        cameraNode.eulerAngles = SCNVector3(-0.24, 0, 0)
+
+        cameraNode.camera?.fieldOfView = 68
 
         DispatchQueue.main.async {
 
-            UINotificationFeedbackGenerator()
-                .notificationOccurred(.error)
+            self.scoreLabel.text = "0 m   ◆ 0"
+            self.scoreLabel.isHidden = false
 
-            self.scoreLabel.text = "\(meters) m   ◆ \(collected)"
-
-            self.setMessage(
-                title: "¡CHOCASTE!",
-                body: "\(meters) m  ·  ◆ \(collected)\nMejor: \(best) m\n\nToca para reintentar"
-            )
+            self.messageLabel.isHidden = true
+            self.retryButton.isHidden = true
         }
     }
 
     // MARK: GESTOS
+
     private func buildGestures() {
-
-        let tap = UITapGestureRecognizer(
-            target: self,
-            action: #selector(onTap)
-        )
-
-        // Evita cancelar los toques de los botones.
-        tap.cancelsTouchesInView = false
-
-        view.addGestureRecognizer(tap)
 
         for direction in [
             UISwipeGestureRecognizer.Direction.left,
@@ -980,16 +993,9 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
             )
 
             swipe.direction = direction
+            swipe.cancelsTouchesInView = false
+
             view.addGestureRecognizer(swipe)
-        }
-    }
-
-    @objc private func onTap() {
-
-        if currentState == .gameOver,
-           CACurrentMediaTime() - crashTime > 0.7 {
-
-            startRequested = true
         }
     }
 
@@ -1013,7 +1019,8 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
         }
     }
 
-    // MARK: BUCLE PRINCIPAL
+    // MARK: BUCLE
+
     func renderer(
         _ renderer: SCNSceneRenderer,
         updateAtTime time: TimeInterval
@@ -1021,59 +1028,47 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
 
         var dt: Float = 0
 
-        if lastTime != 0 {
-            dt = min(Float(time - lastTime), 0.05)
+        if lastTime > 0 {
+            dt = min(Float(time - lastTime), 0.04)
         }
 
         lastTime = time
+
+        guard dt > 0 else { return }
 
         if currentState == .lobby {
 
             let t = Float(time)
 
-            cameraRig.position.x = sin(t * 0.5) * 0.5
+            cameraRig.position.x = sin(t * 0.5) * 0.4
+            cameraRig.position.y = menuCameraPos.y + cos(t * 0.7) * 0.1
 
-            cameraRig.position.y =
-                menuCameraPos.y + cos(t * 0.8) * 0.1
+            player.eulerAngles.y += dt * 0.5
 
-            player.eulerAngles.y += 0.5 * dt
-
-        } else if currentState == .playing {
-
-            if startRequested {
-                startRequested = false
-                resetGame()
-            }
-
-            if alive {
-                updateGame(dt)
-            }
-
-            scrollWorld(dt)
-
-            cameraRig.position.x +=
-                (player.position.x * 0.5 - cameraRig.position.x)
-                * min(1, 5 * dt)
-
-            if alive {
-                cameraNode.camera?.fieldOfView =
-                    CGFloat(68 + (speed - 14) * 0.5)
-            }
+            return
         }
+
+        guard currentState == .playing else { return }
+
+        if alive {
+            updateGame(dt)
+        }
+
+        scrollWorld(dt)
     }
 
-    // MARK: MUNDO EN MOVIMIENTO
+    // MARK: MUNDO
+
     private func scrollWorld(_ dt: Float) {
 
-        let movement: Float =
-            (currentState == .playing && alive) ? speed : 0
+        let movement: Float = alive ? speed : 0
 
         for stripe in stripes {
 
             stripe.position.z += movement * dt
 
             if stripe.position.z > 8 {
-                stripe.position.z -= stripeSpan
+                stripe.position.z -= 160
             }
         }
 
@@ -1082,86 +1077,37 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
             building.position.z += movement * dt
 
             if building.position.z > 12 {
+
                 placeBuilding(
                     building,
-                    z: building.position.z - buildSpan
+                    z: building.position.z - 160
                 )
             }
         }
+
+        cameraRig.position.x += (
+            player.position.x * 0.45 - cameraRig.position.x
+        ) * min(1, 4 * dt)
     }
 
-    // MARK: REINICIAR
-    private func resetGame() {
+    // MARK: ACTUALIZAR PARTIDA
 
-        obstacles.forEach {
-            $0.node.removeFromParentNode()
-        }
-
-        coins.forEach {
-            $0.node.removeFromParentNode()
-        }
-
-        obstacles.removeAll()
-        coins.removeAll()
-
-        score = 0
-        coinCount = 0
-        speed = 14
-
-        lane = 0
-        velocityY = 0
-        onGround = true
-
-        pendingMove = 0
-        jumpRequested = false
-
-        player.position = SCNVector3(0, 0.5, 0)
-        player.eulerAngles.z = 0
-        player.eulerAngles.y = 0
-
-        ball.isHidden = false
-        ringNode.isHidden = false
-
-        trail.birthRate = 160
-
-        distSinceSpawn = 0
-        nextGap = 20
-
-        shownScore = -1
-        shownCoins = -1
-
-        alive = true
-        currentState = .playing
-
-        cameraNode.removeAllActions()
-        cameraRig.removeAllActions()
-
-        cameraNode.eulerAngles = SCNVector3(-0.24, 0, 0)
-        cameraRig.position = gameCameraPos
-
-        cameraNode.camera?.fieldOfView = 68
-
-        DispatchQueue.main.async {
-            self.messageLabel.isHidden = true
-            self.scoreLabel.isHidden = false
-            self.scoreLabel.text = "0 m   ◆ 0"
-        }
-    }
-
-    // MARK: ACTUALIZAR JUEGO
     private func updateGame(_ dt: Float) {
 
-        // Cambiar carril
+        // CAMBIO DE CARRIL
+
         if pendingMove != 0 {
 
             lane = max(-1, min(1, lane + pendingMove))
             pendingMove = 0
         }
 
-        // Saltar
+        // SALTO
+
         if jumpRequested {
 
             if onGround {
+
                 velocityY = 11.5
                 onGround = false
             }
@@ -1169,19 +1115,22 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
             jumpRequested = false
         }
 
-        // Velocidad progresiva
+        // VELOCIDAD
+
         speed = 14 + min(18, score / 120)
 
         score += speed * dt
 
-        // Movimiento lateral
+        // MOVIMIENTO LATERAL
+
         let targetX = Float(lane) * laneWidth
         let dx = targetX - player.position.x
 
         player.position.x += dx * min(1, 14 * dt)
         player.eulerAngles.z = -dx * 0.12
 
-        // Física del salto
+        // SALTO
+
         if !onGround {
 
             velocityY -= 28 * dt
@@ -1195,21 +1144,24 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
             }
         }
 
-        // Rotación de la esfera
+        // ROTACIÓN
+
         ball.eulerAngles.x -= speed * dt * 2
 
-        // Generación de obstáculos
+        // GENERAR OBSTÁCULOS
+
         distSinceSpawn += speed * dt
 
         if distSinceSpawn >= nextGap {
 
             distSinceSpawn = 0
-            nextGap = Float.random(in: 10...16)
+            nextGap = Float.random(in: 13...18)
 
             spawnPattern()
         }
 
-        // Colisiones con obstáculos
+        // COLISIONES
+
         var remainingObstacles: [Item] = []
 
         for obstacle in obstacles {
@@ -1218,24 +1170,37 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
 
             let position = obstacle.node.position
 
-            if abs(position.z) < obstacle.halfD + 0.4
-                && abs(position.x - player.position.x) < obstacle.halfW + 0.38
-                && (player.position.y - 0.5) < obstacle.height {
+            let playerBottom = player.position.y - 0.5
+            let playerTop = player.position.y + 0.5
+
+            let horizontalCollision =
+                abs(position.z) < obstacle.halfD + 0.35 &&
+                abs(position.x - player.position.x) < obstacle.halfW + 0.35
+
+            let verticalCollision =
+                playerBottom < obstacle.height &&
+                playerTop > 0
+
+            if horizontalCollision && verticalCollision {
 
                 crash()
                 return
             }
 
             if position.z > 8 {
+
                 obstacle.node.removeFromParentNode()
+
             } else {
+
                 remainingObstacles.append(obstacle)
             }
         }
 
         obstacles = remainingObstacles
 
-        // Monedas
+        // MONEDAS
+
         var remainingCoins: [Item] = []
 
         for coin in coins {
@@ -1244,9 +1209,9 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
 
             let position = coin.node.position
 
-            if abs(position.z) < 0.9
-                && abs(position.x - player.position.x) < 1.0
-                && abs(position.y - player.position.y) < 1.2 {
+            if abs(position.z) < 0.9 &&
+                abs(position.x - player.position.x) < 1 &&
+                abs(position.y - player.position.y) < 1.2 {
 
                 coinCount += 1
 
@@ -1254,11 +1219,11 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
                     at: position,
                     color: UIColor(
                         red: 1,
-                        green: 0.85,
-                        blue: 0.2,
+                        green: 0.8,
+                        blue: 0.1,
                         alpha: 1
                     ),
-                    rate: 600,
+                    rate: 500,
                     velocity: 4,
                     life: 0.5
                 )
@@ -1273,59 +1238,71 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
             }
 
             if position.z > 8 {
-                coin.node.removeFromParentNode()
-                continue
-            }
 
-            remainingCoins.append(coin)
+                coin.node.removeFromParentNode()
+
+            } else {
+
+                remainingCoins.append(coin)
+            }
         }
 
         coins = remainingCoins
 
-        // Actualizar HUD
-        let meters = Int(score)
-        let collected = coinCount
+        // PUNTUACIÓN
 
-        if meters != shownScore || collected != shownCoins {
+        let meters = Int(score)
+
+        if meters != shownScore || coinCount != shownCoins {
 
             shownScore = meters
-            shownCoins = collected
+            shownCoins = coinCount
 
             DispatchQueue.main.async {
-                self.scoreLabel.text = "\(meters) m   ◆ \(collected)"
+
+                self.scoreLabel.text =
+                    "\(meters) m   ◆ \(self.coinCount)"
             }
         }
     }
 
-    // MARK: GENERAR OBSTÁCULOS
+    // MARK: GENERAR PATRONES
+
     private func spawnPattern() {
 
-        let z: Float = -120
-        let lanes = [-1, 0, 1].shuffled()
+        let z: Float = -100
+
+        let availableLanes = [-1, 0, 1].shuffled()
 
         let count = Int.random(in: 1...2)
 
-        for i in 0..<count {
+        for index in 0..<count {
+
             addObstacle(
-                lane: lanes[i],
+                lane: availableLanes[index],
                 z: z,
                 tall: Bool.random()
             )
         }
 
-        if count < 3,
-           Int.random(in: 0..<100) < 70 {
+        if count < 3 {
 
-            let freeLane = lanes[count]
+            let freeLane = availableLanes[count]
 
-            for k in 0..<5 {
-                addCoin(
-                    lane: freeLane,
-                    z: z - Float(k) * 2.4
-                )
+            if Int.random(in: 0..<100) < 75 {
+
+                for index in 0..<5 {
+
+                    addCoin(
+                        lane: freeLane,
+                        z: z - Float(index) * 2.5
+                    )
+                }
             }
         }
     }
+
+    // MARK: OBSTÁCULOS 3D
 
     private func addObstacle(
         lane: Int,
@@ -1333,43 +1310,306 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
         tall: Bool
     ) {
 
-        let height: Float = tall ? 2.4 : 0.9
+        let container = SCNNode()
 
-        let node = SCNNode(
-            geometry: tall ? tallGeo : lowGeo
+        let red = UIColor(
+            red: 1,
+            green: 0.06,
+            blue: 0.2,
+            alpha: 1
         )
 
-        node.position = SCNVector3(
+        let orange = UIColor(
+            red: 1,
+            green: 0.45,
+            blue: 0.04,
+            alpha: 1
+        )
+
+        let cyan = UIColor.cyan
+
+        let metal = SCNMaterial()
+        metal.lightingModel = .physicallyBased
+        metal.diffuse.contents = UIColor(
+            red: 0.055,
+            green: 0.075,
+            blue: 0.11,
+            alpha: 1
+        )
+        metal.metalness.contents = 0.95
+        metal.roughness.contents = 0.25
+
+        let redGlow = Art.glow(red, intensity: 2.8)
+        let orangeGlow = Art.glow(orange, intensity: 2.5)
+        let cyanGlow = Art.glow(cyan, intensity: 2.3)
+
+        if tall {
+
+            // BARRERA INDUSTRIAL ALTA
+
+            let body = SCNBox(
+                width: 1.65,
+                height: 2,
+                length: 0.85,
+                chamferRadius: 0.12
+            )
+
+            body.materials = [metal]
+
+            let bodyNode = SCNNode(geometry: body)
+            bodyNode.position.y = 1.2
+
+            container.addChildNode(bodyNode)
+
+            // PLACA FRONTAL
+
+            let plate = SCNBox(
+                width: 1.35,
+                height: 0.18,
+                length: 0.045,
+                chamferRadius: 0.025
+            )
+
+            plate.materials = [redGlow]
+
+            let plateNode = SCNNode(geometry: plate)
+            plateNode.position = SCNVector3(0, 1.65, 0.45)
+
+            container.addChildNode(plateNode)
+
+            // LUCES VERTICALES
+
+            for side: Float in [-1, 1] {
+
+                let light = SCNBox(
+                    width: 0.12,
+                    height: 1.6,
+                    length: 0.06,
+                    chamferRadius: 0.025
+                )
+
+                light.materials = [orangeGlow]
+
+                let node = SCNNode(geometry: light)
+
+                node.position = SCNVector3(
+                    side * 0.83,
+                    1.2,
+                    0.46
+                )
+
+                container.addChildNode(node)
+
+                // TORNILLOS
+
+                let bolt = SCNCylinder(
+                    radius: 0.065,
+                    height: 0.04
+                )
+
+                bolt.materials = [cyanGlow]
+
+                let boltNode = SCNNode(geometry: bolt)
+
+                boltNode.position = SCNVector3(
+                    side * 0.62,
+                    0.65,
+                    0.49
+                )
+
+                boltNode.eulerAngles.x = .pi / 2
+
+                container.addChildNode(boltNode)
+            }
+
+            // PARTE SUPERIOR
+
+            let top = SCNBox(
+                width: 1.9,
+                height: 0.13,
+                length: 1,
+                chamferRadius: 0.04
+            )
+
+            top.materials = [redGlow]
+
+            let topNode = SCNNode(geometry: top)
+            topNode.position.y = 2.25
+
+            container.addChildNode(topNode)
+
+            // BASE METÁLICA
+
+            let base = SCNBox(
+                width: 2,
+                height: 0.15,
+                length: 1.1,
+                chamferRadius: 0.04
+            )
+
+            base.materials = [metal]
+
+            let baseNode = SCNNode(geometry: base)
+            baseNode.position.y = 0.12
+
+            container.addChildNode(baseNode)
+
+        } else {
+
+            // BARRERA BAJA
+
+            let body = SCNBox(
+                width: 1.8,
+                height: 0.55,
+                length: 0.75,
+                chamferRadius: 0.09
+            )
+
+            body.materials = [metal]
+
+            let bodyNode = SCNNode(geometry: body)
+            bodyNode.position.y = 0.48
+
+            container.addChildNode(bodyNode)
+
+            // BARRA SUPERIOR
+
+            let top = SCNBox(
+                width: 2,
+                height: 0.12,
+                length: 0.85,
+                chamferRadius: 0.04
+            )
+
+            top.materials = [orangeGlow]
+
+            let topNode = SCNNode(geometry: top)
+            topNode.position.y = 0.85
+
+            container.addChildNode(topNode)
+
+            // SOPORTES
+
+            for side: Float in [-1, 1] {
+
+                let leg = SCNBox(
+                    width: 0.16,
+                    height: 0.9,
+                    length: 0.18,
+                    chamferRadius: 0.025
+                )
+
+                leg.materials = [metal]
+
+                let legNode = SCNNode(geometry: leg)
+
+                legNode.position = SCNVector3(
+                    side * 0.72,
+                    0.45,
+                    0
+                )
+
+                container.addChildNode(legNode)
+
+                // SEÑALES LUMINOSAS
+
+                let warning = SCNBox(
+                    width: 0.12,
+                    height: 0.18,
+                    length: 0.04,
+                    chamferRadius: 0.02
+                )
+
+                warning.materials = [redGlow]
+
+                let warningNode = SCNNode(geometry: warning)
+
+                warningNode.position = SCNVector3(
+                    side * 0.55,
+                    0.5,
+                    0.4
+                )
+
+                container.addChildNode(warningNode)
+            }
+
+            // DETALLES FRONTALES
+
+            for index in 0..<3 {
+
+                let detail = SCNBox(
+                    width: 0.28,
+                    height: 0.08,
+                    length: 0.035,
+                    chamferRadius: 0.01
+                )
+
+                detail.materials = [cyanGlow]
+
+                let detailNode = SCNNode(geometry: detail)
+
+                detailNode.position = SCNVector3(
+                    Float(index - 1) * 0.48,
+                    0.48,
+                    0.4
+                )
+
+                container.addChildNode(detailNode)
+            }
+        }
+
+        container.position = SCNVector3(
             Float(lane) * laneWidth,
-            height / 2,
+            0,
             z
         )
 
-        scene.rootNode.addChildNode(node)
+        scene.rootNode.addChildNode(container)
 
         obstacles.append(
             Item(
-                node: node,
-                halfW: 1.0,
-                halfD: tall ? 0.6 : 0.5,
-                height: height
+                node: container,
+                halfW: 1,
+                halfD: 0.6,
+                height: tall ? 2.4 : 0.9
             )
         )
     }
 
     // MARK: MONEDAS
+
     private func addCoin(lane: Int, z: Float) {
 
         let holder = SCNNode()
 
-        let disc = SCNNode(geometry: coinGeo)
+        let geometry = SCNCylinder(
+            radius: 0.38,
+            height: 0.08
+        )
+
+        geometry.radialSegmentCount = 48
+
+        geometry.materials = [
+            Art.glow(
+                UIColor(
+                    red: 1,
+                    green: 0.8,
+                    blue: 0.1,
+                    alpha: 1
+                ),
+                intensity: 3
+            )
+        ]
+
+        let disc = SCNNode(geometry: geometry)
+
         disc.eulerAngles.x = .pi / 2
 
         holder.addChildNode(disc)
 
         holder.position = SCNVector3(
             Float(lane) * laneWidth,
-            1.0,
+            1,
             z
         )
 
@@ -1377,9 +1617,9 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
             .repeatForever(
                 .rotateBy(
                     x: 0,
-                    y: .pi * 2,
+                    y: CGFloat.pi * 2,
                     z: 0,
-                    duration: 1.1
+                    duration: 1
                 )
             )
         )
@@ -1397,54 +1637,41 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
     }
 
     // MARK: CHOQUE
+
     private func crash() {
 
         guard alive else { return }
 
         alive = false
-        crashTime = CACurrentMediaTime()
+        currentState = .gameOver
 
         ball.isHidden = true
         ringNode.isHidden = true
-        trail.birthRate = 0
+
+        particleTrail.birthRate = 0
 
         burst(
             at: player.position,
-            color: UIColor(
-                red: 1,
-                green: 0.35,
-                blue: 0.2,
-                alpha: 1
-            ),
-            rate: 2500,
-            velocity: 9,
-            life: 1.0
+            color: .orange,
+            rate: 1800,
+            velocity: 8,
+            life: 1
         )
 
         burst(
             at: player.position,
-            color: UIColor(
-                red: 0.2,
-                green: 0.9,
-                blue: 1,
-                alpha: 1
-            ),
-            rate: 1200,
+            color: .cyan,
+            rate: 1000,
             velocity: 6,
             life: 1.2
         )
 
         let shake = SCNAction.sequence([
 
-            .move(by: SCNVector3(0.35, 0.2, 0), duration: 0.04),
-
-            .move(by: SCNVector3(-0.7, -0.4, 0), duration: 0.06),
-
-            .move(by: SCNVector3(0.6, 0.3, 0), duration: 0.06),
-
-            .move(by: SCNVector3(-0.4, -0.1, 0), duration: 0.06),
-
-            .move(by: SCNVector3(0.15, 0, 0), duration: 0.06)
+            .move(by: SCNVector3(0.3, 0.2, 0), duration: 0.04),
+            .move(by: SCNVector3(-0.6, -0.3, 0), duration: 0.06),
+            .move(by: SCNVector3(0.5, 0.2, 0), duration: 0.06),
+            .move(by: SCNVector3(-0.2, -0.1, 0), duration: 0.06)
         ])
 
         cameraNode.runAction(shake)
@@ -1452,7 +1679,80 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
         showGameOver()
     }
 
+    // MARK: GAME OVER
+
+    private func showGameOver() {
+
+        let meters = Int(score)
+        let collected = coinCount
+
+        let best = max(
+            UserDefaults.standard.integer(forKey: "best"),
+            meters
+        )
+
+        UserDefaults.standard.set(
+            best,
+            forKey: "best"
+        )
+
+        DispatchQueue.main.async {
+
+            UINotificationFeedbackGenerator()
+                .notificationOccurred(.error)
+
+            self.scoreLabel.text = "\(meters) m   ◆ \(collected)"
+
+            let title = NSMutableAttributedString(
+                string: "¡CHOCASTE!\n\n",
+                attributes: [
+                    .font: UIFont.systemFont(
+                        ofSize: 39,
+                        weight: .black
+                    ),
+                    .foregroundColor: UIColor.white
+                ]
+            )
+
+            title.append(
+                NSAttributedString(
+                    string: "\(meters) metros\n◆ \(collected) monedas\nRécord: \(best) m",
+                    attributes: [
+                        .font: UIFont.systemFont(
+                            ofSize: 20,
+                            weight: .semibold
+                        ),
+                        .foregroundColor: UIColor.white
+                    ]
+                )
+            )
+
+            self.messageLabel.attributedText = title
+            self.messageLabel.isHidden = false
+
+            self.retryButton.isHidden = false
+            self.retryButton.alpha = 0
+            self.retryButton.transform = CGAffineTransform(
+                scaleX: 0.7,
+                y: 0.7
+            )
+
+            UIView.animate(
+                withDuration: 0.4,
+                delay: 0.1,
+                usingSpringWithDamping: 0.65,
+                initialSpringVelocity: 0.5,
+                options: [],
+                animations: {
+                    self.retryButton.alpha = 1
+                    self.retryButton.transform = .identity
+                }
+            )
+        }
+    }
+
     // MARK: PARTÍCULAS
+
     private func burst(
         at position: SCNVector3,
         color: UIColor,
@@ -1461,41 +1761,34 @@ final class GameViewController: UIViewController, SCNSceneRendererDelegate {
         life: CGFloat
     ) {
 
-        let ps = SCNParticleSystem()
+        let particles = SCNParticleSystem()
 
-        ps.particleImage = softDot
-        ps.birthRate = rate
-        ps.emissionDuration = 0.12
-        ps.loops = false
+        particles.particleImage = particleImage
+        particles.birthRate = rate
+        particles.emissionDuration = 0.12
+        particles.loops = false
 
-        ps.particleLifeSpan = life
-        ps.particleLifeSpanVariation = life * 0.5
+        particles.particleLifeSpan = life
+        particles.particleLifeSpanVariation = life * 0.4
 
-        ps.particleSize = 0.22
-        ps.particleSizeVariation = 0.15
+        particles.particleSize = 0.2
+        particles.particleSizeVariation = 0.12
 
-        ps.particleColor = color
-        ps.particleColorVariation = SCNVector4(
-            0.2,
-            0.2,
-            0.2,
-            0
-        )
+        particles.particleColor = color
+        particles.particleVelocity = velocity
+        particles.particleVelocityVariation = velocity * 0.5
 
-        ps.emitterShape = SCNSphere(radius: 0.3)
-        ps.spreadingAngle = 180
-        ps.emittingDirection = SCNVector3(0, 1, 0)
+        particles.spreadingAngle = 180
+        particles.emitterShape = SCNSphere(radius: 0.3)
+        particles.acceleration = SCNVector3(0, -5, 0)
 
-        ps.particleVelocity = velocity
-        ps.particleVelocityVariation = velocity * 0.5
-
-        ps.acceleration = SCNVector3(0, -6, 0)
-        ps.blendMode = .additive
-        ps.isLightingEnabled = false
+        particles.blendMode = .additive
+        particles.isLightingEnabled = false
 
         let node = SCNNode()
         node.position = position
-        node.addParticleSystem(ps)
+
+        node.addParticleSystem(particles)
 
         scene.rootNode.addChildNode(node)
 
